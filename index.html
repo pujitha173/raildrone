@@ -1,0 +1,1234 @@
+<!doctype html>
+<html lang="en">
+
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Railway Drone QR Dashboard</title>
+    <style>
+         :root {
+            --bg: #0f1724;
+            --card: #0b1220;
+            --accent: #06b6d4;
+            --muted: #94a3b8;
+            --glass: rgba(255, 255, 255, 0.03)
+        }
+        
+        html,
+        body {
+            height: 100%;
+            margin: 0;
+            font-family: Inter, ui-sans-serif, system-ui, Segoe UI, Roboto, 'Helvetica Neue', Arial;
+            background: linear-gradient(180deg, #071029 0%, #071b2b 100%);
+            color: #e6eef6
+        }
+        
+        header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 18px 28px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.03)
+        }
+        
+        header h1 {
+            margin: 0;
+            font-size: 18px;
+            letter-spacing: 0.4px
+        }
+        
+        main {
+            display: grid;
+            grid-template-columns: 320px 1fr 360px;
+            gap: 18px;
+            padding: 18px
+        }
+        
+        .card {
+            background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), rgba(255, 255, 255, 0.01));
+            border-radius: 12px;
+            padding: 14px;
+            box-shadow: 0 6px 18px rgba(2, 6, 23, 0.6);
+            border: 1px solid rgba(255, 255, 255, 0.03)
+        }
+        /* Left column */
+        
+        .left {
+            height: calc(100vh - 112px);
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+        
+        .drone-controls button {
+            width: 100%;
+            padding: 10px;
+            border-radius: 8px;
+            border: 0;
+            background: var(--glass);
+            color: var(--accent);
+            cursor: pointer
+        }
+        
+        .stat {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 10px;
+            border-radius: 8px;
+            background: rgba(255, 255, 255, 0.01)
+        }
+        /* Center */
+        
+        .center {
+            height: calc(100vh - 112px);
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+        
+        .map {
+            height: 360px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            background: linear-gradient(180deg, #051220, #062033);
+            color: var(--muted)
+        }
+        
+        .scanner {
+            display: flex;
+            gap: 12px;
+            align-items: center
+        }
+        
+        .qr-reader {
+            flex: 1;
+            padding: 12px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.02);
+            min-height: 120px
+        }
+        
+        .logs {
+            overflow: auto;
+            max-height: 200px;
+            padding: 10px;
+            background: rgba(0, 0, 0, 0.15);
+            border-radius: 8px
+        }
+        /* Right */
+        
+        .right {
+            height: calc(100vh - 112px);
+            display: flex;
+            flex-direction: column;
+            gap: 12px
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse
+        }
+        
+        th,
+        td {
+            padding: 8px;
+            text-align: left;
+            font-size: 13px
+        }
+        
+        thead th {
+            color: var(--muted);
+            font-size: 12px
+        }
+        
+        tbody tr {
+            border-top: 1px solid rgba(255, 255, 255, 0.02)
+        }
+        
+        footer {
+            padding: 14px 18px;
+            border-top: 1px solid rgba(255, 255, 255, 0.03);
+            font-size: 13px;
+            color: var(--muted)
+        }
+        /* small controls */
+        
+        .row {
+            display: flex;
+            gap: 8px;
+            align-items: center
+        }
+        
+        .chip {
+            padding: 6px 8px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.02);
+            font-size: 13px
+        }
+        
+        .big-value {
+            font-size: 20px;
+            font-weight: 600
+        }
+        
+        .muted {
+            color: var(--muted)
+        }
+        /* responsive */
+        
+        @media (max-width:1100px) {
+            main {
+                grid-template-columns: 1fr;
+                grid-auto-rows: auto
+            }
+            .right {
+                order: 3
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div style="display:flex;gap:12px;align-items:center">
+            <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='36' height='36' viewBox='0 0 24 24'%3E%3Cpath fill='%2306b6d4' d='M12 2L2 7v7c0 5 4 9 10 9s10-4 10-9V7l-10-5z'/%3E%3C/svg%3E" alt="logo">
+            <div>
+                <h1>Railway Drone & QR Monitoring Dashboard</h1>
+                <div class="muted" style="font-size:12px">AI-assisted QR-based rail-joint inspection • Demo UI</div>
+            </div>
+        </div>
+        <div style="display:flex;gap:10px;align-items:center">
+            <div class="chip">Connected: <span id="connStatus">Yes</span></div>
+            <div class="chip">Drone ID: RD-001</div>
+            <div class="chip" id="timeNow"></div>
+        </div>
+    </header>
+
+    <main>
+        <aside class="left">
+            <div class="card drone-controls">
+                <h3>Drone Controls</h3>
+                <div class="row" style="margin-top:8px">
+                    <button onclick="startDrone()">Start Drone</button>
+                    <button onclick="stopDrone()">Stop</button>
+                </div>
+                <div style="margin-top:10px">
+                    <label class="muted">Altitude (m)</label>
+                    <input id="altitude" type="range" min="10" max="120" value="30" oninput="updateAltitude(this.value)" style="width:100%">
+                </div>
+                <div style="margin-top:8px" class="stat">
+                    <div>
+                        <div class="muted">Speed</div>
+                        <div class="big-value" id="speed">0 m/s</div>
+                    </div>
+                    <div>
+                        <div class="muted">Battery</div>
+                        <div class="big-value" id="battery">100%</div>
+                    </div>
+                </div>
+                <div style="margin-top:10px" class="stat">
+                    <div>
+                        <div class="muted">GPS</div>
+                        <div id="gps">Lat: --, Lon: --</div>
+                    </div>
+                    <div>
+                        <div class="muted">Signal</div>
+                        <div id="signal">-- dBm</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Quick Actions</h3>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+                    <button onclick="simulateScan()">Simulate QR Scan</button>
+                    <button onclick="simulateSuspicious()">Simulate Suspicious Detection</button>
+                    <button onclick="clearLogs()">Clear Logs</button>
+                </div>
+            </div>
+
+            <div class="card" style="flex:1;overflow:auto">
+                <h3>Drone Settings</h3>
+                <div style="font-size:13px;margin-top:8px">
+                    <div><strong>Camera:</strong> 12MP wide • Live feed</div>
+                    <div><strong>Laser:</strong> 650nm, modulated for QR read</div>
+                    <div><strong>Comm:</strong> GSM + MQTT (recommended)</div>
+                    <div><strong>Scan mode:</strong> Auto on approach</div>
+                </div>
+            </div>
+        </aside>
+
+        <section class="center">
+            <div class="card map" id="mapArea">
+                <div>
+                    <div style="font-size:16px;font-weight:600">Map & Track Overview</div>
+                    <div class="muted" style="margin-top:8px">(Map placeholder — integrate with Leaflet/Mapbox/Google Maps)</div>
+                    <div style="margin-top:12px">Current Target: <span id="currentTarget">Rail Joint RJ-1023</span></div>
+                </div>
+            </div>
+
+            <div class="card scanner">
+                <div class="qr-reader">
+                    <h3>QR Scan</h3>
+                    <div class="muted" style="font-size:13px">Laser-based QR results will appear here</div>
+                    <pre id="qrResult" style="margin-top:10px;background:rgba(0,0,0,0.12);padding:10px;border-radius:6px;min-height:70px">No recent scan</pre>
+                    <div style="margin-top:8px" class="row">
+                        <div class="chip">Last scanned: <span id="lastScanned">--</span></div>
+                        <div class="chip">Status: <span id="jointStatus">Unknown</span></div>
+                    </div>
+                </div>
+                <div style="width:260px">
+                    <h3>Train ETA</h3>
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>Train</th>
+                                <th>Arrival</th>
+                            </tr>
+                        </thead>
+                        <tbody id="trains">
+                            <!-- rows added by JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Inspection Feed</h3>
+                <div class="logs" id="logs">
+                    <!-- logs shown here -->
+                </div>
+            </div>
+        </section>
+
+        <aside class="right">
+            <div class="card">
+                <h3>Track Maintenance History</h3>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Joint</th>
+                            <th>Date</th>
+                            <th>Inspector</th>
+                            <th>Notes</th>
+                        </tr>
+                    </thead>
+                    <tbody id="history">
+                        <!-- filled by JS -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="card">
+                <h3>Suspicious Detections</h3>
+                <div id="suspicious" style="min-height:120px">No detections</div>
+            </div>
+
+            <div class="card">
+                <h3>Distance Calculator</h3>
+                <div style="display:flex;flex-direction:column;gap:8px;margin-top:6px">
+                    <input id="lat1" placeholder="Lat 1" />
+                    <input id="lon1" placeholder="Lon 1" />
+                    <input id="lat2" placeholder="Lat 2" />
+                    <input id="lon2" placeholder="Lon 2" />
+                    <button onclick="calcDistance()">Calculate (km)</button>
+                    <div class="muted" id="distOut">Result: --</div>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <footer>
+        This demo UI provides a local simulation of the drone <strong>QR scan</strong>, suspicious object detection and a maintenance dashboard. For production integrate live telemetry via MQTT/WebSocket and a secure backend API.
+    </footer>
+
+    <script>
+        // Demo data + simple behaviors.
+        const state = {
+            running: false,
+            battery: 100,
+            speed: 0,
+            gps: {
+                lat: 19.07283,
+                lon: 72.88261
+            },
+            signal: -65,
+            lastScan: null
+        }
+
+        function updateClock() {
+            document.getElementById('timeNow').innerText = new Date().toLocaleString();
+        }
+        setInterval(updateClock, 1000);
+        updateClock();
+
+        function startDrone() {
+            if (state.running) return log('Drone already running');
+            state.running = true;
+            log('Drone started');
+            simulateTelemetry();
+        }
+
+        function stopDrone() {
+            state.running = false;
+            state.speed = 0;
+            document.getElementById('speed').innerText = '0 m/s';
+            log('Drone stopped');
+        }
+
+        function updateAltitude(v) {
+            log('Altitude set to ' + v + ' m');
+        }
+
+        function simulateTelemetry() {
+            if (!state.running) return;
+            // battery drain + speed change + gps jitter
+            state.battery = Math.max(5, state.battery - Math.random() * 0.3);
+            state.speed = (5 + Math.random() * 8).toFixed(1);
+            state.gps.lat += (Math.random() - 0.5) * 0.0002;
+            state.gps.lon += (Math.random() - 0.5) * 0.0002;
+            state.signal = -50 + Math.round((Math.random() - 0.5) * 30);
+
+            document.getElementById('battery').innerText = Math.round(state.battery) + '%';
+            document.getElementById('speed').innerText = state.speed + ' m/s';
+            document.getElementById('gps').innerText = `Lat: ${state.gps.lat.toFixed(5)}, Lon: ${state.gps.lon.toFixed(5)}`;
+            document.getElementById('signal').innerText = state.signal + ' dBm';
+
+            // auto-scan occasionally
+            if (Math.random() < 0.25) simulateScan();
+
+            setTimeout(simulateTelemetry, 2000);
+        }
+
+        // QR scanning simulation: your laser module + decoding stack should POST JSON like this to the server
+        // Example payload produced by 'tamping machine -> QR generator': { jointId:'RJ-1023', condition:'GOOD', lastTamping:'2025-08-12', codeVersion:'v1.2', metrics:{gauge:143.5, wear:0.5} }
+
+        function simulateScan() {
+            const sample = {
+                jointId: 'RJ-' + (1000 + Math.floor(Math.random() * 9000)),
+                condition: ['GOOD', 'NEEDS_MAINTENANCE', 'CRITICAL'][Math.floor(Math.random() * 3)],
+                lastTamping: new Date(Date.now() - Math.random() * 1000 * 60 * 60 * 24 * 90).toISOString().slice(0, 10),
+                codeVersion: 'v1.' + Math.floor(Math.random() * 10),
+                metrics: {
+                    gauge: (143 + Math.random()).toFixed(2),
+                    wear: (Math.random() * 2).toFixed(2)
+                }
+            };
+            state.lastScan = sample;
+            onQrScanned(sample);
+        }
+
+        function onQrScanned(data) {
+            document.getElementById('qrResult').innerText = JSON.stringify(data, null, 2);
+            document.getElementById('lastScanned').innerText = new Date().toLocaleString();
+            document.getElementById('jointStatus').innerText = prettifyCondition(data.condition);
+            log(`Scanned ${data.jointId} — ${data.condition}`);
+
+            // push to history for demo. In production, POST to backend API: /api/qr-scan
+            addHistory({
+                joint: data.jointId,
+                date: new Date().toLocaleString(),
+                inspector: 'Drone-AI',
+                notes: `Auto-scan: ${data.condition}`
+            });
+        }
+
+        function prettifyCondition(c) {
+            return c.replace('_', ' ');
+        }
+
+        function addHistory(row) {
+            const tb = document.getElementById('history');
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${row.joint}</td><td>${row.date}</td><td>${row.inspector}</td><td>${row.notes}</td>`;
+            tb.prepend(tr);
+        }
+
+        function simulateSuspicious() {
+            const t = new Date().toLocaleString();
+            const html = `<div style='padding:8px;border-radius:6px;background:rgba(255,0,0,0.06)'>${t} — Suspicious object detected: <strong>human</strong> at ${state.gps.lat.toFixed(5)}, ${state.gps.lon.toFixed(5)} <button onclick=ack(this)>Acknowledge</button></div>`;
+            const s = document.getElementById('suspicious');
+            s.innerHTML = html + s.innerHTML;
+            log('Suspicious detection reported');
+        }
+
+        function ack(btn) {
+            btn.parentElement.style.opacity = 0.5;
+        }
+
+        function log(msg) {
+            const node = document.getElementById('logs');
+            const el = document.createElement('div');
+            el.style.padding = '6px';
+            el.style.borderBottom = '1px solid rgba(255,255,255,0.02)';
+            el.innerText = `${new Date().toLocaleString()} — ${msg}`;
+            node.prepend(el);
+        }
+
+        function clearLogs() {
+            document.getElementById('logs').innerHTML = '';
+        }
+
+        // Train schedule demo
+        const trainsDemo = [{
+            name: 'Kashi Express',
+            arrival: '2025-09-17 16:12'
+        }, {
+            name: 'Coastal Mail',
+            arrival: '2025-09-17 16:45'
+        }, {
+            name: 'Local 562',
+            arrival: '2025-09-17 17:05'
+        }];
+
+        function loadTrains() {
+            const t = document.getElementById('trains');
+            t.innerHTML = '';
+            trainsDemo.forEach(tr => {
+                const r = document.createElement('tr');
+                r.innerHTML = `<td>${tr.name}</td><td>${tr.arrival}</td>`;
+                t.appendChild(r);
+            });
+        }
+        loadTrains();
+
+        // Seed history
+        addHistory({
+            joint: 'RJ-1023',
+            date: '2025-07-12',
+            inspector: 'Manual',
+            notes: 'Tamping done'
+        });
+        addHistory({
+            joint: 'RJ-0987',
+            date: '2025-06-02',
+            inspector: 'Manual',
+            notes: 'Minor wear observed'
+        });
+
+        // Distance calc
+        function calcDistance() {
+            const lat1 = parseFloat(document.getElementById('lat1').value);
+            const lon1 = parseFloat(document.getElementById('lon1').value);
+            const lat2 = parseFloat(document.getElementById('lat2').value);
+            const lon2 = parseFloat(document.getElementById('lon2').value);
+            if (Number.isNaN(lat1) || Number.isNaN(lon1) || Number.isNaN(lat2) || Number.isNaN(lon2)) {
+                document.getElementById('distOut').innerText = 'Result: invalid input';
+                return;
+            }
+            const R = 6371; // km
+            const toRad = x => x * Math.PI / 180;
+            const dLat = toRad(lat2 - lat1);
+            const dLon = toRad(lon2 - lon1);
+            const a = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+            const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+            const d = R * c;
+            document.getElementById('distOut').innerText = 'Result: ' + d.toFixed(3) + ' km';
+        }
+
+        // Helpful notes for integration (for devs):
+        console.log(`Integration notes:\n- POST QR scan results to /api/qr-scan (JSON).\n- Use MQTT or WebSocket for live drone telemetry (topic: drone/RD-001/telemetry).\n- POST suspicious detections to /api/alerts with image + GPS.\n- Replace mapArea with live map library and overlay track geometry and joints.`);
+
+        // initial
+        document.getElementById('connStatus').innerText = 'Yes';
+        log('Dashboard loaded');
+    </script>
+</body>
+
+</html>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Railway Drone QR Dashboard</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            color: #333;
+        }
+        
+        header {
+            background: #1b3c74;
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            padding: 1rem;
+        }
+        
+        h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+        }
+        
+        .alert {
+            font-weight: bold;
+            padding: 0.5rem;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+        
+        .alert.green {
+            background: #c8f7c5;
+            color: #2a6f2a;
+        }
+        
+        .alert.yellow {
+            background: #fff3b0;
+            color: #9c8700;
+        }
+        
+        .alert.red {
+            background: #f8c4c4;
+            color: #8b0000;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        table,
+        th,
+        td {
+            border: 1px solid #ccc;
+        }
+        
+        th,
+        td {
+            padding: 0.5rem;
+            text-align: left;
+        }
+        
+        .value {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Railway Drone QR Dashboard</h1>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h2>Drone Telemetry</h2>
+            <p>Speed: <span id="droneSpeed" class="value">0 km/h</span></p>
+            <p>Location: <span id="droneLocation" class="value">Lat: --, Lng: --</span></p>
+        </div>
+
+        <div class="card">
+            <h2>Track Health</h2>
+            <div id="trackHealth" class="alert green">Good Condition</div>
+        </div>
+
+        <div class="card">
+            <h2>Alerts</h2>
+            <div id="alertsList">
+                <div class="alert green">No Issues Detected</div>
+            </div>
+        </div>
+
+        <div class="card">
+            <h2>Inspection Reports</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Date</th>
+                        <th>Status</th>
+                        <th>Remarks</th>
+                    </tr>
+                </thead>
+                <tbody id="inspectionReports">
+                    <tr>
+                        <td>2025-09-10</td>
+                        <td>Good</td>
+                        <td>No issues</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script>
+        // Simulated dynamic values
+        function updateDroneTelemetry() {
+            const speed = (Math.random() * 80).toFixed(1);
+            const lat = (17 + Math.random()).toFixed(5);
+            const lng = (78 + Math.random()).toFixed(5);
+            document.getElementById('droneSpeed').innerText = speed + ' km/h';
+            document.getElementById('droneLocation').innerText = `Lat: ${lat}, Lng: ${lng}`;
+        }
+
+        function updateTrackHealth() {
+            const healthStates = [{
+                status: 'Good Condition',
+                cls: 'green'
+            }, {
+                status: 'Needs Attention',
+                cls: 'yellow'
+            }, {
+                status: 'Critical Damage',
+                cls: 'red'
+            }];
+            const random = healthStates[Math.floor(Math.random() * healthStates.length)];
+            const trackHealthDiv = document.getElementById('trackHealth');
+            trackHealthDiv.innerText = random.status;
+            trackHealthDiv.className = 'alert ' + random.cls;
+        }
+
+        function addAlert() {
+            const alertStates = [{
+                msg: 'All Clear',
+                cls: 'green'
+            }, {
+                msg: 'Minor Alignment Issue Detected',
+                cls: 'yellow'
+            }, {
+                msg: 'Track Obstruction Detected!',
+                cls: 'red'
+            }];
+            const random = alertStates[Math.floor(Math.random() * alertStates.length)];
+            const alertsList = document.getElementById('alertsList');
+            alertsList.innerHTML = `<div class="alert ${random.cls}">${random.msg}</div>`;
+        }
+
+        function addInspectionReport() {
+            const tbody = document.getElementById('inspectionReports');
+            const today = new Date().toISOString().split('T')[0];
+            const statuses = ['Good', 'Attention Needed', 'Critical'];
+            const remarks = ['No issues', 'Minor cracks', 'Severe damage'];
+            const idx = Math.floor(Math.random() * statuses.length);
+            const tr = document.createElement('tr');
+            tr.innerHTML = `<td>${today}</td><td>${statuses[idx]}</td><td>${remarks[idx]}</td>`;
+            tbody.appendChild(tr);
+        }
+
+        // Update periodically
+        setInterval(updateDroneTelemetry, 3000);
+        setInterval(updateTrackHealth, 7000);
+        setInterval(addAlert, 5000);
+        setInterval(addInspectionReport, 10000);
+    </script>
+</body>
+
+</html>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Railway Drone QR Dashboard</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: Arial, sans-serif;
+            background: #f4f6f9;
+            color: #333;
+        }
+        
+        header {
+            background: #1b3c74;
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+        }
+        
+        .card {
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.1);
+            padding: 1rem;
+        }
+        
+        h2 {
+            margin-top: 0;
+            font-size: 1.2rem;
+        }
+        
+        .alert {
+            font-weight: bold;
+            padding: 0.5rem;
+            border-radius: 8px;
+            margin-top: 0.5rem;
+        }
+        
+        .alert.green {
+            background: #c8f7c5;
+            color: #2a6f2a;
+        }
+        
+        .alert.yellow {
+            background: #fff3b0;
+            color: #9c8700;
+        }
+        
+        .alert.red {
+            background: #f8c4c4;
+            color: #8b0000;
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        
+        table,
+        th,
+        td {
+            border: 1px solid #ccc;
+        }
+        
+        th,
+        td {
+            padding: 0.5rem;
+            text-align: left;
+        }
+        
+        .value {
+            font-size: 1.1rem;
+            font-weight: bold;
+        }
+        
+        .live-preview {
+            width: 100%;
+            height: 200px;
+            border-radius: 8px;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: #fff;
+            font-size: 14px;
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Railway Drone QR Dashboard</h1>
+    </header>
+
+    <div class="container">
+        <div class="card">
+            <h2>Drone Telemetry</h2>
+            <p>Speed: <span id="droneSpeed" class="value">0 km/h</span></p>
+            <p>Location: <span id="droneLocation" class="value">Lat: --, Lng: --</span></p>
+        </div>
+
+        <div class="card">
+            <h2>Drone Condition</h2>
+            <p>Status: <span id="droneCondition" class="value">Operational</span></p>
+            <p>Battery: <span id="droneBattery" class="value">100%</span></p>
+        </div>
+
+        <div class="card">
+            <h2>Weather Condition</h2>
+            <p><span id="weatherCondition" class="value">Sunny, 30°C</span></p>
+        </div>
+
+        <div class="card">
+            <h2>Track Health</h2>
+            <div id="trackHealth" class="alert green">Good Condition</div>
+        </div>
+
+        <div class="card">
+            <h2>Alerts</h2>
+            <div id="alertsList">
+                <div class="alert green">No Issues Detected</div>
+            </div>
+        </div>
+
+
+        <div class="card">
+            <h2>Drone Camera Live Preview</h2>
+            <div class="live-preview" id="cameraPreview">Camera Feed</div>
+        </div>
+    </div>
+
+    <script>
+        // Simulated dynamic values
+        function updateDroneTelemetry() {
+            const speed = (Math.random() * 80).toFixed(1);
+            const lat = (17 + Math.random()).toFixed(5);
+            const lng = (78 + Math.random()).toFixed(5);
+            document.getElementById('droneSpeed').innerText = speed + ' km/h';
+            document.getElementById('droneLocation').innerText = `Lat: ${lat}, Lng: ${lng}`;
+        }
+
+        function updateDroneCondition() {
+            const conditions = ['Operational', 'Minor Issues', 'Critical'];
+            const randomCondition = conditions[Math.floor(Math.random() * conditions.length)];
+            const battery = (Math.random() * 100).toFixed(0) + '%';
+            document.getElementById('droneCondition').innerText = randomCondition;
+            document.getElementById('droneBattery').innerText = battery;
+        }
+
+        function updateWeatherCondition() {
+            const weatherStates = ['Sunny, 30°C', 'Cloudy, 25°C', 'Rainy, 22°C', 'Stormy, 20°C'];
+            const random = weatherStates[Math.floor(Math.random() * weatherStates.length)];
+            document.getElementById('weatherCondition').innerText = random;
+        }
+
+        function updateTrackHealth() {
+            const healthStates = [{
+                status: 'Good Condition',
+                cls: 'green'
+            }, {
+                status: 'Needs Attention',
+                cls: 'yellow'
+            }, {
+                status: 'Critical Damage',
+                cls: 'red'
+            }];
+            const random = healthStates[Math.floor(Math.random() * healthStates.length)];
+            const trackHealthDiv = document.getElementById('trackHealth');
+            trackHealthDiv.innerText = random.status;
+            trackHealthDiv.className = 'alert ' + random.cls;
+        }
+
+        function addAlert() {
+            const alertStates = [{
+                msg: 'All Clear',
+                cls: 'green'
+            }, {
+                msg: 'Minor Alignment Issue Detected',
+                cls: 'yellow'
+            }, {
+                msg: 'Track Obstruction Detected!',
+                cls: 'red'
+            }];
+            const random = alertStates[Math.floor(Math.random() * alertStates.length)];
+            const alertsList = document.getElementById('alertsList');
+            alertsList.innerHTML = `<div class="alert ${random.cls}">${random.msg}</div>`;
+        }
+
+
+
+        function simulateCameraPreview() {
+            const preview = document.getElementById('cameraPreview');
+            const frames = ['📷 Live Feed Frame 1', '📷 Live Feed Frame 2', '📷 Live Feed Frame 3'];
+            let idx = 0;
+            setInterval(() => {
+                preview.innerText = frames[idx % frames.length];
+                idx++;
+            }, 2000);
+        }
+
+        // Update periodically
+        setInterval(updateDroneTelemetry, 3000);
+        setInterval(updateDroneCondition, 4000);
+        setInterval(updateWeatherCondition, 6000);
+        setInterval(updateTrackHealth, 7000);
+        setInterval(addAlert, 5000);
+        setInterval(addInspectionReport, 10000);
+        simulateCameraPreview();
+    </script>
+</body>
+
+</html>
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Railway Drone QR Dashboard</title>
+    <style>
+         :root {
+            --bg: #f4f6f9;
+            --card: #fff;
+            --accent: #1b3c74;
+            --danger: #8b0000
+        }
+        
+        body {
+            margin: 0;
+            font-family: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, Arial;
+            background: var(--bg);
+            color: #222;
+        }
+        
+        header {
+            background: var(--accent);
+            color: white;
+            padding: 1rem;
+            text-align: center;
+        }
+        
+        .container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1rem;
+            padding: 1rem;
+        }
+        
+        .card {
+            background: var(--card);
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(16, 24, 40, 0.06);
+            padding: 1rem;
+            min-height: 120px;
+        }
+        
+        h2 {
+            margin: 0 0 0.5rem 0;
+            font-size: 1.05rem
+        }
+        
+        .alert {
+            font-weight: 600;
+            padding: 0.5rem;
+            border-radius: 8px;
+            margin-top: 0.5rem
+        }
+        
+        .alert.green {
+            background: #c8f7c5;
+            color: #1a6e2a
+        }
+        
+        .alert.yellow {
+            background: #fff3b0;
+            color: #9c8700
+        }
+        
+        .alert.red {
+            background: #f8c4c4;
+            color: var(--danger)
+        }
+        
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 0.5rem
+        }
+        
+        th,
+        td {
+            border: 1px solid #e6e9ef;
+            padding: 0.45rem;
+            text-align: left;
+            font-size: 0.95rem
+        }
+        
+        .value {
+            font-weight: 700
+        }
+        /* Camera layout */
+        
+        .camera-wrap {
+            display: flex;
+            flex-direction: column;
+            gap: 8px
+        }
+        
+        #video {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            border-radius: 8px;
+            background: #000
+        }
+        
+        .controls {
+            display: flex;
+            gap: 8px;
+            flex-wrap: wrap
+        }
+        
+        button {
+            background: var(--accent);
+            color: white;
+            border: 0;
+            padding: 8px 10px;
+            border-radius: 8px;
+            cursor: pointer
+        }
+        
+        button.secondary {
+            background: #6b7280
+        }
+        
+        #snapshotCanvas {
+            display: block;
+            width: 100%;
+            border-radius: 8px;
+            background: #111
+        }
+        
+        .muted {
+            color: #6b7280;
+            font-size: 0.9rem
+        }
+        
+        @media(min-width:1100px) {
+            .card.large {
+                min-height: 240px
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <h1>Railway Drone QR Dashboard</h1>
+        <div style="font-size:0.9rem;margin-top:6px;opacity:0.9">Connects to laptop webcam for live preview — allow camera permission when prompted.</div>
+    </header>
+
+
+    <div class="card large">
+        <h2>Drone Camera Live Preview (Webcam)</h2>
+        <div class="camera-wrap">
+            <video id="video" playsinline autoplay muted></video>
+            <div class="controls">
+                <button id="startCamBtn">Start Camera</button>
+                <button id="stopCamBtn" class="secondary">Stop Camera</button>
+                <button id="captureBtn" class="secondary">Capture Snapshot</button>
+                <a id="downloadLink" style="display:none" class="secondary">Download Snapshot</a>
+            </div>
+            <div class="muted">Camera status: <span id="camStatus">Inactive</span></div>
+            <canvas id="snapshotCanvas" width="640" height="360" style="display:none"></canvas>
+        </div>
+    </div>
+    </div>
+
+    <script>
+        // --- existing simulation logic (telemetry, health, alerts) ---
+        function updateDroneTelemetry() {
+            const speed = (Math.random() * 80).toFixed(1);
+            const lat = (17 + Math.random()).toFixed(5);
+            const lng = (78 + Math.random()).toFixed(5);
+            document.getElementById('droneSpeed').innerText = speed + ' km/h';
+            document.getElementById('droneLocation').innerText = `Lat: ${lat}, Lng: ${lng}`;
+        }
+
+
+
+
+
+
+        // start periodic updates
+        setInterval(updateDroneTelemetry, 3000);
+        setInterval(updateDroneCondition, 4000);
+        setInterval(updateWeatherCondition, 6000);
+        setInterval(updateTrackHealth, 7000);
+        setInterval(addAlert, 5000);
+        setInterval(addInspectionReport, 10000);
+
+        // --- Webcam live preview ---
+        const startBtn = document.getElementById('startCamBtn');
+        const stopBtn = document.getElementById('stopCamBtn');
+        const captureBtn = document.getElementById('captureBtn');
+        const video = document.getElementById('video');
+        const camStatus = document.getElementById('camStatus');
+        const canvas = document.getElementById('snapshotCanvas');
+        const downloadLink = document.getElementById('downloadLink');
+        let stream = null;
+
+        async function startCamera() {
+            try {
+                stream = await navigator.mediaDevices.getUserMedia({
+                    video: {
+                        width: {
+                            ideal: 1280
+                        },
+                        height: {
+                            ideal: 720
+                        }
+                    },
+                    audio: false
+                });
+                video.srcObject = stream;
+                camStatus.innerText = 'Active';
+                canvas.style.display = 'none';
+                downloadLink.style.display = 'none';
+            } catch (err) {
+                console.error('Camera start failed', err);
+                camStatus.innerText = 'Permission denied / Not available';
+                alert('Unable to access webcam. Please allow camera permission or use a secure (https) connection.');
+            }
+        }
+
+        function stopCamera() {
+            if (stream) {
+                stream.getTracks().forEach(t => t.stop());
+                stream = null;
+            }
+            video.srcObject = null;
+            camStatus.innerText = 'Inactive';
+        }
+
+        function captureSnapshot() {
+            if (!video || !video.videoWidth) {
+                alert('Camera not active');
+                return;
+            }
+            const w = video.videoWidth;
+            const h = video.videoHeight;
+            canvas.width = w;
+            canvas.height = h;
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(video, 0, 0, w, h);
+            canvas.style.display = 'block';
+            // prepare download link
+            const dataUrl = canvas.toDataURL('image/png');
+            downloadLink.href = dataUrl;
+            downloadLink.download = `snapshot_${Date.now()}.png`;
+            downloadLink.innerText = 'Download Snapshot';
+            downloadLink.style.display = 'inline-block';
+        }
+
+        startBtn.addEventListener('click', startCamera);
+        stopBtn.addEventListener('click', stopCamera);
+        captureBtn.addEventListener('click', captureSnapshot);
+
+        // Auto-start camera on page load if permission already granted (best-effort)
+        (async function tryAutoStart() {
+            if (navigator.permissions) {
+                try {
+                    const p = await navigator.permissions.query({
+                        name: 'camera'
+                    });
+                    if (p.state === 'granted') startCamera();
+                } catch (e) { /* ignore */ }
+            }
+        })();
+
+        // stop camera when user navigates away
+        window.addEventListener('beforeunload', () => {
+            if (stream) stream.getTracks().forEach(t => t.stop());
+        });
+    </script>
+</body>
+
+</html>
